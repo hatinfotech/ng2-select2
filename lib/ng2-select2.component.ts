@@ -1,9 +1,11 @@
 import {
     AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy,
-    Output, SimpleChanges, ViewChild, ViewEncapsulation, Renderer, OnInit
+    Output, SimpleChanges, ViewChild, ViewEncapsulation, Renderer2 as Renderer, OnInit,
 } from '@angular/core';
 
 import { Select2OptionData } from './ng2-select2.interface';
+import * as JQuery from 'jquery';
+import { Select2Options } from './ng2-select2.interface';
 
 @Component({
     selector: 'select2',
@@ -39,32 +41,32 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
     // emitter when value is changed
     @Output() valueChanged = new EventEmitter();
 
-    private element: JQuery = undefined;
+    private element: JQuery & { select2?: any } = undefined;
     private check: boolean = false;
 
     constructor(private renderer: Renderer) { }
 
     ngOnInit() {
-        if(this.cssImport) {
+        if (this.cssImport) {
             const head = document.getElementsByTagName('head')[0];
-            const link: any = head.children[head.children.length-1];
+            const link: any = head.children[head.children.length - 1];
 
-            if(!link.version) {
-                const newLink = this.renderer.createElement(head, 'style');
-                this.renderer.setElementProperty(newLink, 'type', 'text/css');
-                this.renderer.setElementProperty(newLink, 'version', 'select2');
-                this.renderer.setElementProperty(newLink, 'innerHTML', this.style);
+            if (!link.version) {
+                const newLink = this.renderer.appendChild(head, this.renderer.createElement('style'));
+                this.renderer.setProperty(newLink, 'type', 'text/css');
+                this.renderer.setProperty(newLink, 'version', 'select2');
+                this.renderer.setProperty(newLink, 'innerHTML', this.style);
             }
 
         }
     }
 
     async ngOnChanges(changes: SimpleChanges) {
-        if(!this.element) {
+        if (!this.element) {
             return;
         }
 
-        if(changes['data'] && JSON.stringify(changes['data'].previousValue) !== JSON.stringify(changes['data'].currentValue)) {
+        if (changes['data'] && JSON.stringify(changes['data'].previousValue) !== JSON.stringify(changes['data'].currentValue)) {
             await this.initPlugin();
 
             const newValue: string = this.element.val() as string;
@@ -74,7 +76,7 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
             });
         }
 
-        if(changes['value'] && changes['value'].previousValue !== changes['value'].currentValue) {
+        if (changes['value'] && changes['value'].previousValue !== changes['value'].currentValue) {
             const newValue: string = changes['value'].currentValue;
 
             this.setElementValue(newValue);
@@ -85,8 +87,8 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
             });
         }
 
-        if(changes['disabled'] && changes['disabled'].previousValue !== changes['disabled'].currentValue) {
-            this.renderer.setElementProperty(this.selector.nativeElement, 'disabled', this.disabled);
+        if (changes['disabled'] && changes['disabled'].previousValue !== changes['disabled'].currentValue) {
+            this.renderer.setProperty(this.selector.nativeElement, 'disabled', this.disabled);
         }
     }
 
@@ -113,8 +115,8 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
     }
 
     private async initPlugin() {
-        if(!this.element.select2) {
-            if(!this.check) {
+        if (!this.element.select2) {
+            if (!this.check) {
                 this.check = true;
                 console.log("Please add Select2 library (js file) to the project. You can download it from https://github.com/select2/select2/tree/master/dist/js.");
             }
@@ -125,7 +127,7 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
         // If select2 already initialized remove him and remove all tags inside
         if (this.element.hasClass('select2-hidden-accessible') == true) {
             this.element.select2('destroy');
-            this.renderer.setElementProperty(this.selector.nativeElement, 'innerHTML', '');
+            this.renderer.setProperty(this.selector.nativeElement, 'innerHTML', '');
         }
 
         let options: Select2Options = {
@@ -135,7 +137,7 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
 
         Object.assign(options, this.options);
 
-        if(options.matcher) {
+        if (options.matcher) {
             let oldMatcher: any = await this.requireOldMatcher();
             options.matcher = oldMatcher(options.matcher);
             this.element.select2(options);
@@ -147,28 +149,28 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
             this.element.select2(options);
         }
 
-        if(this.disabled) {
-            this.renderer.setElementProperty(this.selector.nativeElement, 'disabled', this.disabled);
+        if (this.disabled) {
+            this.renderer.setProperty(this.selector.nativeElement, 'disabled', this.disabled);
         }
     }
 
-    private async requireOldMatcher() : Promise<any> {
+    private async requireOldMatcher(): Promise<any> {
         return new Promise<any[]>(resolve => {
-            jQuery.fn.select2.amd.require(['select2/compat/matcher'], (oldMatcher: any) => {
+            jQuery.fn['select2'].amd.require(['select2/compat/matcher'], (oldMatcher: any) => {
                 resolve(oldMatcher);
             });
         });
     }
 
-    private setElementValue (newValue: string | string[]) {
-        if(Array.isArray(newValue)) {
+    private setElementValue(newValue: string | string[]) {
+        if (Array.isArray(newValue)) {
             for (let option of this.selector.nativeElement.options) {
                 if (newValue.indexOf(option.value) > -1) {
-                    this.renderer.setElementProperty(option, 'selected', 'true');
+                    this.renderer.setProperty(option, 'selected', 'true');
                 }
-           }
+            }
         } else {
-            this.renderer.setElementProperty(this.selector.nativeElement, 'value', newValue);
+            this.renderer.setProperty(this.selector.nativeElement, 'value', newValue);
         }
 
         this.element.trigger('change.select2');
