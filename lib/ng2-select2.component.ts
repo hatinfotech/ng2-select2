@@ -1,3 +1,4 @@
+import { FormControl } from '@angular/forms';
 import {
     AfterViewInit, ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy,
     Output, SimpleChanges, ViewChild, ViewEncapsulation, Renderer2 as Renderer, OnInit,
@@ -15,7 +16,7 @@ import { Select2Options } from './ng2-select2.interface';
             </ng-content>
         </select>`,
     encapsulation: ViewEncapsulation.None,
-    changeDetection: ChangeDetectionStrategy.OnPush
+    changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, OnInit {
     @ViewChild('selector') selector: ElementRef;
@@ -40,6 +41,7 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
 
     // emitter when value is changed
     @Output() valueChanged = new EventEmitter();
+    @Output() onTouched = new EventEmitter<boolean>();
 
     private element: JQuery & { select2?: any } = undefined;
     private check: boolean = false;
@@ -52,7 +54,8 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
             const link: any = head.children[head.children.length - 1];
 
             if (!link.version) {
-                const newLink = this.renderer.appendChild(head, this.renderer.createElement('style'));
+              const newLink = this.renderer.createElement('style');
+                this.renderer.appendChild(head, this.renderer.createElement('style'));
                 this.renderer.setProperty(newLink, 'type', 'text/css');
                 this.renderer.setProperty(newLink, 'version', 'select2');
                 this.renderer.setProperty(newLink, 'innerHTML', this.style);
@@ -72,7 +75,7 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
             const newValue: string = this.element.val() as string;
             this.valueChanged.emit({
                 value: newValue,
-                data: this.element.select2('data')
+                data: this.element.select2('data'),
             });
         }
 
@@ -83,7 +86,7 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
 
             this.valueChanged.emit({
                 value: newValue,
-                data: this.element.select2('data')
+                data: this.element.select2('data'),
             });
         }
 
@@ -103,8 +106,12 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
         this.element.on('select2:select select2:unselect', () => {
             this.valueChanged.emit({
                 value: this.element.val(),
-                data: this.element.select2('data')
+                data: this.element.select2('data'),
             });
+        });
+
+        this.element.on('select2:close', () => {
+            this.onTouched.emit(true);
         });
     }
 
@@ -132,7 +139,7 @@ export class Select2Component implements AfterViewInit, OnChanges, OnDestroy, On
 
         let options: Select2Options = {
             data: this.data,
-            width: (this.width) ? this.width : 'resolve'
+            width: (this.width) ? this.width : 'resolve',
         };
 
         Object.assign(options, this.options);
